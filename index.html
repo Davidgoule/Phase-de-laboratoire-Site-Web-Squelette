@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Deestore Gaming — Équipez-vous pour gagner</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --black:#04040e;--dark:#08081a;--card:rgba(10,10,30,0.82);
+  --white:#e8eaf6;--cyan:#00e5ff;--purple:#7c4dff;
+  --red:#ff1744;--orange:#ff6d00;--green:#00e676;
+  --muted:#4a5280;--muted2:#7a80a0;
+  --border:rgba(0,229,255,0.15);--border2:rgba(0,229,255,0.35);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  min-height:100vh;
+  background:#04040e url('https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=1920&q=85') center/cover fixed;
+  color:var(--white);font-family:'Exo 2',sans-serif;overflow-x:hidden;cursor:none;
+}
+body::before{content:'';position:fixed;inset:0;background:linear-gradient(160deg,rgba(4,4,20,.80) 0%,rgba(4,4,14,.65) 50%,rgba(4,4,20,.85) 100%);pointer-events:none;z-index:0;}
+*{position:relative;z-index:1;}
+
+/* ── CURSOR ── */
+#cursor{width:12px;height:12px;background:var(--cyan);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;transform:translate(-50%,-50%);transition:width .15s,height .15s;z-index:9999;box-shadow:0 0 8px var(--cyan),0 0 22px rgba(0,229,255,.5);}
+#cursor.big{width:36px;height:36px;background:transparent;border:2px solid var(--cyan);}
+
+/* ── KEYFRAMES ── */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes glow{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes toastSlide{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes cartSlideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes cartSlideOut{from{transform:translateX(0)}to{transform:translateX(100%)}}
+@keyframes badgePop{0%{transform:scale(1)}50%{transform:scale(1.6)}100%{transform:scale(1)}}
+.reveal{opacity:0;transform:translateY(38px);transition:opacity .7s ease,transform .7s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* ── SCANLINES ── */
+.scanlines{position:absolute;inset:0;pointer-events:none;z-index:2;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,229,255,.018) 3px,rgba(0,229,255,.018) 4px);}
+
+/* ══════════════════════════════
+   CART PANEL
+══════════════════════════════ */
+#cart-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  z-index:800;opacity:0;pointer-events:none;
+  transition:opacity .3s;backdrop-filter:blur(4px);
+}
+#cart-overlay.open{opacity:1;pointer-events:all;}
+
+#cart-panel{
+  position:fixed;top:0;right:0;bottom:0;
+  width:420px;max-width:100vw;
+  background:rgba(8,8,28,.98);
+  border-left:1px solid var(--border2);
+  z-index:900;
+  display:flex;flex-direction:column;
+  transform:translateX(100%);
+  transition:transform .35s cubic-bezier(.4,0,.2,1);
+  backdrop-filter:blur(20px);
+  box-shadow:-10px 0 60px rgba(0,229,255,.08);
+}
+#cart-panel.open{transform:translateX(0);}
+
+.cart-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.5rem 1.8rem;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.cart-title{
+  font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:900;
+  color:var(--white);display:flex;align-items:center;gap:.7rem;
+}
+.cart-title-count{
+  background:var(--cyan);color:var(--black);
+  font-size:.72rem;font-weight:700;
+  padding:.2rem .6rem;border-radius:10px;
+  font-family:'Exo 2',sans-serif;
+}
+.cart-close{
+  background:transparent;border:1px solid var(--border2);color:var(--white);
+  width:36px;height:36px;border-radius:50%;
+  font-size:1.1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s,border-color .2s;
+}
+.cart-close:hover{background:rgba(255,23,68,.15);border-color:var(--red);color:var(--red);}
+
+/* items list */
+.cart-items{flex:1;overflow-y:auto;padding:1rem 1.8rem;}
+.cart-items::-webkit-scrollbar{width:4px;}
+.cart-items::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+.cart-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;gap:1rem;color:var(--muted2);text-align:center;
+}
+.cart-empty-icon{font-size:3.5rem;opacity:.4;}
+.cart-empty p{font-size:.9rem;}
+
+.cart-item{
+  display:flex;align-items:center;gap:1rem;
+  padding:1rem 0;
+  border-bottom:1px solid var(--border);
+  animation:fadeUp .3s ease;
+}
+.cart-item-img{
+  width:60px;height:60px;border-radius:6px;
+  background:linear-gradient(135deg,#08082a,#10103a);
+  overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);
+}
+.cart-item-img img{width:100%;height:100%;object-fit:contain;padding:.3rem;}
+.cart-item-info{flex:1;min-width:0;}
+.cart-item-name{font-family:'Orbitron',sans-serif;font-size:.78rem;font-weight:700;line-height:1.3;margin-bottom:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cart-item-price{color:var(--cyan);font-size:.85rem;font-weight:700;font-family:'Orbitron',sans-serif;}
+
+.cart-item-controls{display:flex;align-items:center;gap:.5rem;flex-shrink:0;}
+.qty-btn{
+  width:28px;height:28px;
+  background:rgba(0,229,255,.1);border:1px solid var(--border2);
+  color:var(--cyan);border-radius:4px;
+  font-size:1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s;font-weight:700;
+}
+.qty-btn:hover{background:rgba(0,229,255,.25);}
+.qty-val{
+  font-family:'Orbitron',sans-serif;font-size:.85rem;font-weight:700;
+  min-width:22px;text-align:center;
+}
+.cart-item-remove{
+  background:transparent;border:none;color:var(--muted);
+  cursor:pointer;font-size:1rem;padding:.2rem;
+  transition:color .2s;line-height:1;
+  margin-left:.3rem;
+}
+.cart-item-remove:hover{color:var(--red);}
+
+/* footer */
+.cart-footer{
+  padding:1.5rem 1.8rem;
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.cart-summary{margin-bottom:1.2rem;}
+.cart-summary-row{
+  display:flex;justify-content:space-between;
+  font-size:.88rem;color:var(--muted2);margin-bottom:.5rem;
+}
+.cart-summary-row.total{
+  font-family:'Orbitron',sans-serif;
+  font-size:1.1rem;font-weight:900;
+  color:var(--white);margin-top:.8rem;padding-top:.8rem;
+  border-top:1px solid var(--border);
+}
+.cart-summary-row.total span:last-child{color:var(--cyan);}
+.cart-checkout{
+  width:100%;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  color:var(--black);border:none;border-radius:4px;
+  padding:1rem;font-family:'Exo 2',sans-serif;
+  font-size:1rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;cursor:pointer;
+  transition:opacity .2s,transform .2s;
+}
+.cart-checkout:hover{opacity:.87;transform:translateY(-1px);}
+.cart-clear{
+  width:100%;background:transparent;
+  border:1px solid rgba(255,23,68,.3);color:var(--muted2);
+  border-radius:4px;padding:.6rem;
+  font-family:'Exo 2',sans-serif;font-size:.82rem;
+  cursor:pointer;margin-top:.7rem;
+  transition:border-color .2s,color .2s;
+}
+.cart-clear:hover{border-color:var(--red);color:var(--red);}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;justify-content:space-between;padding:1.1rem 4rem;background:rgba(4,4,14,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);animation:fadeDown .7s ease both;transition:padding .3s;}
+nav.scrolled{padding:.7rem 4rem;}
+.logo{font-family:'Orbitron',sans-serif;font-size:1.45rem;font-weight:900;color:var(--white);letter-spacing:.08em;text-decoration:none;user-select:none;}
+.logo span{color:var(--cyan);}
+.logo em{color:var(--purple);font-style:normal;font-size:.78em;}
+nav ul{list-style:none;display:flex;gap:2rem;align-items:center;}
+nav a{color:var(--muted2);text-decoration:none;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;transition:color .2s;}
+nav a:hover{color:var(--cyan);}
+
+/* ── BOUTON PANIER NAV (instruction 3 : flexbox) ── */
+#nav-cart-btn{
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  color:var(--black);
+  padding:.48rem 1.3rem;border-radius:3px;
+  font-weight:700;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;
+  border:none;cursor:pointer;
+  /* display flex pour aligner icône + texte + badge */
+  display:flex;align-items:center;gap:.5rem;
+  font-family:'Exo 2',sans-serif;
+  transition:opacity .2s;
+}
+#nav-cart-btn:hover{opacity:.85;}
+#cart-badge{
+  background:var(--red);color:#fff;
+  font-size:.68rem;font-weight:700;
+  width:20px;height:20px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .2s;
+}
+#cart-badge.pop{animation:badgePop .3s ease;}
+
+.burger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:.3rem;}
+.burger span{display:block;width:24px;height:2px;background:var(--white);transition:.3s;border-radius:2px;}
+
+/* ── BUTTONS ── */
+.btn-primary{background:linear-gradient(135deg,var(--cyan),var(--purple));color:var(--black);padding:.85rem 2rem;border:none;border-radius:3px;font-family:'Exo 2',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .2s;letter-spacing:.05em;text-decoration:none;display:inline-block;text-transform:uppercase;}
+.btn-primary:hover{opacity:.85;transform:translateY(-2px);}
+.btn-outline{background:transparent;color:var(--cyan);padding:.85rem 2rem;border:1px solid var(--cyan);border-radius:3px;font-family:'Exo 2',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;transition:background .2s,transform .2s;letter-spacing:.05em;text-decoration:none;display:inline-block;text-transform:uppercase;}
+.btn-outline:hover{background:rgba(0,229,255,.1);transform:translateY(-2px);}
+
+/* ── SECTIONS ── */
+section{padding:7rem 4rem;}
+.section-label{font-size:.7rem;color:var(--cyan);letter-spacing:.25em;text-transform:uppercase;margin-bottom:.9rem;display:block;font-family:'Orbitron',sans-serif;}
+.section-title{font-family:'Orbitron',sans-serif;font-size:clamp(1.5rem,3vw,2.7rem);font-weight:900;line-height:1.2;margin-bottom:.8rem;}
+.section-title em{color:var(--cyan);font-style:normal;}
+.section-sub{color:var(--muted2);font-size:.97rem;max-width:520px;line-height:1.75;}
+.divider{width:50px;height:2px;background:linear-gradient(90deg,var(--cyan),var(--purple));margin:1.2rem 0;}
+.section-header{margin-bottom:3.5rem;}
+
+/* ── HERO ── */
+#hero{min-height:100vh;display:flex;align-items:center;padding:9rem 4rem 5rem;overflow:hidden;}
+.hero-overlay{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 65% at 78% 50%,rgba(0,229,255,.07) 0%,transparent 70%),radial-gradient(ellipse 40% 50% at 10% 70%,rgba(124,77,255,.07) 0%,transparent 60%);}
+#stars{position:absolute;inset:0;z-index:0;pointer-events:none;}
+.hero-content{position:relative;z-index:3;max-width:600px;}
+.hero-tag{display:inline-block;border:1px solid var(--cyan);color:var(--cyan);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;padding:.38rem 1rem;border-radius:2px;margin-bottom:2rem;font-family:'Orbitron',sans-serif;background:rgba(0,229,255,.07);animation:fadeUp .8s .1s ease both;}
+h1{font-family:'Orbitron',sans-serif;font-size:clamp(2.8rem,6.5vw,5.8rem);font-weight:900;line-height:1.0;animation:fadeUp .8s .25s ease both;text-shadow:0 0 60px rgba(0,229,255,.18);}
+h1 em{color:var(--cyan);font-style:normal;display:block;}
+.hero-sub{margin-top:1.5rem;font-size:1rem;color:var(--muted2);line-height:1.8;max-width:460px;animation:fadeUp .8s .4s ease both;}
+.hero-actions{margin-top:2.5rem;display:flex;gap:1rem;flex-wrap:wrap;animation:fadeUp .8s .55s ease both;}
+.hero-stats{margin-top:3rem;display:flex;align-items:center;gap:2.5rem;flex-wrap:wrap;animation:fadeUp .8s .7s ease both;}
+.hero-stat{display:flex;flex-direction:column;}
+.hero-stat .num{font-family:'Orbitron',sans-serif;font-size:1.9rem;font-weight:900;color:var(--cyan);line-height:1;}
+.hero-stat .unit{font-size:.72rem;color:var(--purple);font-weight:700;letter-spacing:.1em;}
+.hero-stat .lbl{font-size:.68rem;color:var(--muted2);letter-spacing:.08em;text-transform:uppercase;margin-top:.2rem;}
+.sep{width:1px;height:40px;background:var(--border2);}
+.hero-visual{position:absolute;right:5rem;top:50%;transform:translateY(-50%);width:340px;height:340px;display:flex;align-items:center;justify-content:center;z-index:3;animation:fadeUp .8s .85s ease both;}
+.glow-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(0,229,255,.25);animation:glow 3s ease-in-out infinite,spin 24s linear infinite;box-shadow:0 0 50px rgba(0,229,255,.1),inset 0 0 50px rgba(0,229,255,.04);}
+.glow-ring::before{content:'';position:absolute;inset:18px;border-radius:50%;border:1px solid rgba(124,77,255,.2);}
+.hero-product-img{width:270px;height:270px;object-fit:contain;animation:float 5s ease-in-out infinite;filter:drop-shadow(0 0 35px rgba(0,229,255,.5));position:relative;z-index:1;}
+.badge-new{position:absolute;top:16px;right:12px;background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;font-family:'Orbitron',sans-serif;font-size:.7rem;font-weight:900;letter-spacing:.15em;padding:.35rem .9rem;border-radius:2px;z-index:4;}
+
+/* ── NOUVEAUTÉ ── */
+#nouveaute{background:rgba(8,8,26,.82);backdrop-filter:blur(12px);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.nouveaute-inner{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;}
+.product-showcase{position:relative;width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--border2);border-radius:10px;background:rgba(10,10,30,.75);overflow:visible;}
+.showcase-glow{position:absolute;inset:-30px;border-radius:14px;background:radial-gradient(circle,rgba(0,229,255,.1),rgba(124,77,255,.07),transparent 65%);animation:glow 3s ease-in-out infinite;pointer-events:none;}
+.showcase-img{width:78%;height:78%;object-fit:contain;animation:float 5s ease-in-out infinite;filter:drop-shadow(0 0 40px rgba(0,229,255,.55));position:relative;z-index:1;}
+.tag-float{position:absolute;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);color:var(--cyan);font-size:.67rem;letter-spacing:.1em;text-transform:uppercase;padding:.3rem .8rem;border-radius:2px;font-family:'Orbitron',sans-serif;white-space:nowrap;z-index:2;backdrop-filter:blur(6px);}
+.t1{top:14%;left:-28px;}.t2{bottom:28%;right:-28px;}.t3{bottom:10%;left:20%;}.t4{top:32%;right:-18px;}
+.specs-list{list-style:none;margin:1.8rem 0;display:flex;flex-direction:column;gap:.9rem;}
+.specs-list li{display:flex;align-items:flex-start;gap:1rem;}
+.spec-icon{font-size:1.2rem;flex-shrink:0;margin-top:.1rem;}
+.specs-list li div{display:flex;flex-direction:column;gap:.1rem;}
+.specs-list li strong{font-size:.92rem;color:var(--white);font-weight:600;}
+.specs-list li span{font-size:.8rem;color:var(--muted2);}
+.nouveaute-buy{display:flex;align-items:center;gap:2rem;margin-top:2rem;flex-wrap:wrap;}
+.price-block{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap;}
+.old-price{color:var(--muted);text-decoration:line-through;font-size:.95rem;}
+.new-price{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;color:var(--cyan);}
+.discount-tag{background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;font-size:.7rem;font-weight:700;padding:.2rem .6rem;border-radius:2px;font-family:'Orbitron',sans-serif;}
+
+/* ── CATALOGUE ── */
+#produits{background:rgba(4,4,14,.78);backdrop-filter:blur(8px);}
+.filters{display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:3rem;}
+.filter-btn{background:transparent;color:var(--muted2);border:1px solid var(--border);border-radius:3px;padding:.5rem 1.3rem;font-family:'Exo 2',sans-serif;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.filter-btn:hover,.filter-btn.active{background:rgba(0,229,255,.1);color:var(--cyan);border-color:var(--cyan);}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.8rem;}
+.product-card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:transform .3s,border-color .3s,box-shadow .3s;position:relative;}
+.product-card:hover{transform:translateY(-7px);border-color:var(--cyan);box-shadow:0 8px 40px rgba(0,229,255,.12);}
+.product-card.hidden{display:none;}
+.product-badge{position:absolute;top:12px;left:12px;font-size:.62rem;font-weight:700;padding:.25rem .7rem;border-radius:2px;font-family:'Orbitron',sans-serif;letter-spacing:.1em;z-index:2;}
+.product-badge.best{background:linear-gradient(135deg,#ffd700,#ff8c00);color:var(--black);}
+.product-badge.new{background:linear-gradient(135deg,var(--cyan),var(--purple));color:var(--black);}
+.product-badge.promo{background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;}
+.product-img-wrap{width:100%;height:200px;background:linear-gradient(135deg,#08082a,#10103a);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.product-img-wrap img{width:100%;height:100%;object-fit:contain;padding:1rem;transition:transform .4s;}
+.product-card:hover .product-img-wrap img{transform:scale(1.07);}
+.product-info{padding:1.3rem;}
+.product-cat{font-size:.63rem;color:var(--purple);letter-spacing:.18em;text-transform:uppercase;font-family:'Orbitron',sans-serif;display:block;margin-bottom:.45rem;}
+.product-name{font-family:'Orbitron',sans-serif;font-size:.9rem;font-weight:700;margin-bottom:.45rem;line-height:1.4;}
+.product-desc{font-size:.82rem;color:var(--muted2);line-height:1.6;margin-bottom:.8rem;}
+.product-stars{font-size:.8rem;color:#ffd700;margin-bottom:1rem;}
+.product-stars span{color:var(--muted);font-size:.72rem;}
+.product-footer{display:flex;align-items:center;justify-content:space-between;}
+.product-price{font-family:'Orbitron',sans-serif;color:var(--cyan);font-weight:700;font-size:1.05rem;}
+.product-btn{background:transparent;border:1px solid var(--cyan);color:var(--cyan);padding:.42rem 1rem;border-radius:3px;font-size:.78rem;cursor:pointer;transition:background .2s,color .2s;font-family:'Exo 2',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+.product-btn:hover{background:var(--cyan);color:var(--black);}
+.product-btn.in-cart{background:rgba(0,229,255,.15);color:var(--cyan);border-color:var(--cyan);}
+
+/* ── POURQUOI ── */
+#pourquoi{background:rgba(8,8,26,.82);backdrop-filter:blur(12px);border-top:1px solid var(--border);}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.8rem;}
+.feature-card{padding:2rem;border:1px solid var(--border);border-radius:8px;background:rgba(12,12,34,.7);backdrop-filter:blur(8px);transition:border-color .3s,transform .3s,box-shadow .3s;}
+.feature-card:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 6px 30px rgba(0,229,255,.08);}
+.feature-icon{font-size:2.2rem;margin-bottom:1.1rem;}
+.feature-title{font-family:'Orbitron',sans-serif;font-size:.93rem;margin-bottom:.6rem;}
+.feature-text{font-size:.85rem;color:var(--muted2);line-height:1.65;}
+
+/* ── NEWSLETTER ── */
+#contact{background:rgba(4,4,14,.78);backdrop-filter:blur(8px);}
+.cta-box{max-width:620px;margin:0 auto;text-align:center;border:1px solid var(--border2);border-radius:10px;padding:4rem 3rem;background:rgba(10,10,30,.8);backdrop-filter:blur(16px);box-shadow:0 0 80px rgba(0,229,255,.07);position:relative;overflow:hidden;}
+.cta-glow{position:absolute;top:-40%;left:50%;transform:translateX(-50%);width:350px;height:350px;background:radial-gradient(circle,rgba(0,229,255,.08),rgba(124,77,255,.05),transparent 70%);pointer-events:none;}
+.cta-sub{color:var(--muted2);max-width:380px;margin:1rem auto 2rem;line-height:1.7;font-size:.95rem;}
+.cta-form{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;}
+.cta-form input{background:rgba(255,255,255,.05);border:1px solid var(--border2);color:var(--white);padding:.85rem 1.4rem;border-radius:3px;font-family:'Exo 2',sans-serif;font-size:.95rem;width:265px;outline:none;transition:border-color .2s;}
+.cta-form input::placeholder{color:var(--muted);}
+.cta-form input:focus{border-color:var(--cyan);}
+#form-msg{display:none;text-align:center;margin-top:1.2rem;color:var(--cyan);font-size:.95rem;}
+
+/* ── TOAST ── */
+#cart-toast{position:fixed;bottom:2rem;right:2rem;background:linear-gradient(135deg,var(--cyan),var(--purple));color:var(--black);font-weight:700;padding:.9rem 1.8rem;border-radius:4px;font-family:'Exo 2',sans-serif;font-size:.88rem;z-index:1000;display:none;box-shadow:0 4px 24px rgba(0,229,255,.35);animation:toastSlide .3s ease;max-width:320px;}
+
+/* ── FOOTER ── */
+footer{background:rgba(4,4,14,.97);border-top:1px solid var(--border);padding:3rem 4rem;}
+.footer-inner{display:flex;flex-direction:column;align-items:center;gap:.8rem;text-align:center;}
+.footer-tagline{color:var(--muted2);font-size:.85rem;margin-top:.3rem;}
+.footer-links{display:flex;gap:2rem;margin-top:.8rem;flex-wrap:wrap;justify-content:center;}
+.footer-links a{color:var(--muted);text-decoration:none;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;transition:color .2s;}
+.footer-links a:hover{color:var(--cyan);}
+.footer-copy{color:var(--muted);font-size:.75rem;margin-top:.5rem;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1024px){.hero-visual{display:none;}.nouveaute-inner{grid-template-columns:1fr;gap:3rem;}.tag-float{display:none;}}
+@media(max-width:768px){
+  nav{padding:1rem 1.5rem;}
+  nav ul{display:none;}
+  nav ul.open{display:flex;flex-direction:column;position:fixed;top:60px;left:0;right:0;background:rgba(4,4,14,.98);padding:2rem 1.5rem;gap:1.5rem;border-bottom:1px solid var(--border);z-index:499;}
+  .burger{display:flex;}
+  section{padding:4rem 1.5rem;}
+  footer{padding:2rem 1.5rem;}
+  #cart-panel{width:100vw;}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+
+<!-- ═══ CART OVERLAY ═══ -->
+<div id="cart-overlay" onclick="closeCart()"></div>
+
+<!-- ═══ CART PANEL ═══ -->
+<div id="cart-panel">
+  <div class="cart-header">
+    <div class="cart-title">
+      🛒 Mon Panier
+      <span class="cart-title-count" id="cart-title-count">0 article</span>
+    </div>
+    <button class="cart-close" onclick="closeCart()">✕</button>
+  </div>
+
+  <div class="cart-items" id="cart-items">
+    <div class="cart-empty" id="cart-empty">
+      <div class="cart-empty-icon">🛒</div>
+      <p>Votre panier est vide.</p>
+      <p style="font-size:.8rem;color:var(--muted);">Ajoutez des produits pour commencer !</p>
+    </div>
+  </div>
+
+  <div class="cart-footer" id="cart-footer" style="display:none;">
+    <div class="cart-summary">
+      <div class="cart-summary-row"><span>Sous-total</span><span id="summary-subtotal">0,00 €</span></div>
+      <div class="cart-summary-row"><span>Livraison</span><span id="summary-ship">Gratuite 🎉</span></div>
+      <div class="cart-summary-row total"><span>Total</span><span id="summary-total">0,00 €</span></div>
+    </div>
+    <button class="cart-checkout" onclick="checkout()">⚡ Commander maintenant</button>
+    <button class="cart-clear" onclick="clearCart()">🗑 Vider le panier</button>
+  </div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav id="navbar">
+  <div class="logo">DEE<span>STORE</span><em>.GG</em></div>
+  <ul id="nav-menu">
+    <li><a href="#hero">Accueil</a></li>
+    <li><a href="#nouveaute">Nouveauté</a></li>
+    <li><a href="#produits">Produits</a></li>
+    <li><a href="#pourquoi">Pourquoi nous</a></li>
+    <li>
+      <button id="nav-cart-btn" onclick="openCart()">
+        🛒 Panier <span id="cart-badge">0</span>
+      </button>
+    </li>
+  </ul>
+  <div class="burger" id="burger"><span></span><span></span><span></span></div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section id="hero">
+  <div class="hero-overlay"></div>
+  <div class="scanlines"></div>
+  <canvas id="stars"></canvas>
+  <div class="hero-content">
+    <div class="hero-tag">⚡ NOUVEAU — Logitech G502 X Plus disponible maintenant</div>
+    <h1>DOMINEZ<br/><em>LE JEU.</em></h1>
+    <p class="hero-sub">Deestore Gaming vous équipe avec le meilleur matériel : souris, claviers, casques et écrans pour les vrais compétiteurs.</p>
+    <div class="hero-actions">
+      <a href="#nouveaute" class="btn-primary">🖱️ Voir la G502 X Plus</a>
+      <a href="#produits" class="btn-outline">Explorer le catalogue</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="num" data-target="25600">0</span><span class="unit">DPI</span><span class="lbl">Capteur G502</span></div>
+      <div class="sep"></div>
+      <div class="hero-stat"><span class="num" data-target="12000">0</span><span class="unit">+</span><span class="lbl">Clients</span></div>
+      <div class="sep"></div>
+      <div class="hero-stat"><span class="num" data-target="500">0</span><span class="unit">+</span><span class="lbl">Produits</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="glow-ring"></div>
+    <img class="hero-product-img" src="https://images.unsplash.com/photo-1527814050087-3793815479db?w=500&q=90" alt="G502 X Plus" onerror="this.style.fontSize='7rem';this.textContent='🖱️'"/>
+    <div class="badge-new">NEW</div>
+  </div>
+</section>
+
+<!-- ═══ NOUVEAUTÉ ═══ -->
+<section id="nouveaute">
+  <div class="nouveaute-inner">
+    <div class="nouveaute-img reveal">
+      <div class="product-showcase">
+        <div class="showcase-glow"></div>
+        <img class="showcase-img" src="https://images.unsplash.com/photo-1527814050087-3793815479db?w=600&q=90" alt="G502 X Plus" onerror="this.style.fontSize='8rem';this.textContent='🖱️'"/>
+        <div class="tag-float t1">HERO 25K</div>
+        <div class="tag-float t2">LIGHTSYNC RGB</div>
+        <div class="tag-float t3">13 boutons</div>
+        <div class="tag-float t4">LIGHTSPEED</div>
+      </div>
+    </div>
+    <div class="nouveaute-text reveal">
+      <span class="section-label">⚡ Produit vedette — Lancement exclusif</span>
+      <h2 class="section-title">Logitech<br/><em>G502 X Plus</em></h2>
+      <div class="divider"></div>
+      <p class="section-sub">La référence absolue réimaginée. Capteur HERO 25K, switches LIGHTFORCE hybrides, LIGHTSYNC RGB 8 LED, sans-fil LIGHTSPEED pro.</p>
+      <ul class="specs-list">
+        <li><span class="spec-icon">🎯</span><div><strong>Capteur HERO 25K</strong><span>25 600 DPI · précision sub-micron</span></div></li>
+        <li><span class="spec-icon">⚡</span><div><strong>Switches LIGHTFORCE</strong><span>Hybride optique-mécanique</span></div></li>
+        <li><span class="spec-icon">📡</span><div><strong>LIGHTSPEED sans-fil</strong><span>Latence 1ms · certifiée esport</span></div></li>
+        <li><span class="spec-icon">🔋</span><div><strong>130 heures</strong><span>Autonomie · compatible POWERPLAY</span></div></li>
+        <li><span class="spec-icon">🌈</span><div><strong>LIGHTSYNC RGB</strong><span>8 LED · 16,8M couleurs</span></div></li>
+        <li><span class="spec-icon">🖱️</span><div><strong>13 boutons programmables</strong><span>Via G HUB · roue double mode</span></div></li>
+      </ul>
+      <div class="nouveaute-buy">
+        <div class="price-block">
+          <span class="old-price">169,99 €</span>
+          <span class="new-price">139,99 €</span>
+          <span class="discount-tag">-18%</span>
+        </div>
+        <button class="btn-primary" onclick="addToCart('Logitech G502 X Plus',139.99,'https://images.unsplash.com/photo-1527814050087-3793815479db?w=120&q=80',this)">🛒 Ajouter au panier</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CATALOGUE ═══ -->
+<section id="produits">
+  <div class="section-header">
+    <span class="section-label">Notre arsenal complet</span>
+    <h2 class="section-title">Équipement <em>Gaming</em></h2>
+    <div class="divider"></div>
+    <p class="section-sub">Sélection rigoureuse des meilleurs équipements du marché.</p>
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">🎮 Tout</button>
+    <button class="filter-btn" data-filter="souris">🖱️ Souris</button>
+    <button class="filter-btn" data-filter="clavier">⌨️ Claviers</button>
+    <button class="filter-btn" data-filter="casque">🎧 Casques</button>
+    <button class="filter-btn" data-filter="ecran">🖥️ Écrans</button>
+  </div>
+  <div class="products-grid" id="products-grid">
+
+    <div class="product-card reveal" data-category="souris">
+      <div class="product-badge best">BEST SELLER</div>
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=400&q=80" alt="Razer DeathAdder V3"/></div>
+      <div class="product-info">
+        <span class="product-cat">🖱️ Souris</span>
+        <h3 class="product-name">Razer DeathAdder V3</h3>
+        <p class="product-desc">59g · Focus Pro 30K · Clic optique sans délai</p>
+        <div class="product-stars">★★★★★ <span>1 243 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">89,99 €</span>
+          <button class="product-btn" onclick="addToCart('Razer DeathAdder V3',89.99,'https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="souris">
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1527814050087-3793815479db?w=400&q=80" alt="Logitech G Pro X Superlight 2"/></div>
+      <div class="product-info">
+        <span class="product-cat">🖱️ Souris</span>
+        <h3 class="product-name">Logitech G Pro X Superlight 2</h3>
+        <p class="product-desc">60g · HERO 25K · LIGHTSPEED sans-fil</p>
+        <div class="product-stars">★★★★★ <span>987 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">119,99 €</span>
+          <button class="product-btn" onclick="addToCart('Logitech G Pro X Superlight 2',119.99,'https://images.unsplash.com/photo-1527814050087-3793815479db?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="souris">
+      <div class="product-img-wrap"><img src="mouse2.jpg" alt="SteelSeries Aerox 5"/></div>
+      <div class="product-info">
+        <span class="product-cat">🖱️ Souris</span>
+        <h3 class="product-name">SteelSeries Aerox 5 Wireless</h3>
+        <p class="product-desc">74g · TrueMove Air · 180h autonomie · IP54</p>
+        <div class="product-stars">★★★★☆ <span>654 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">99,99 €</span>
+          <button class="product-btn" onclick="addToCart('SteelSeries Aerox 5 Wireless',99.99,'https://images.unsplash.com/photo-1601445638532-f5e25c57a7ed?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="clavier">
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=400&q=80" alt="SteelSeries Apex Pro TKL"/></div>
+      <div class="product-info">
+        <span class="product-cat">⌨️ Clavier</span>
+        <h3 class="product-name">SteelSeries Apex Pro TKL</h3>
+        <p class="product-desc">Switches OmniPoint · OLED Display · RGB</p>
+        <div class="product-stars">★★★★★ <span>876 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">199,99 €</span>
+          <button class="product-btn" onclick="addToCart('SteelSeries Apex Pro TKL',199.99,'https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="clavier">
+      <div class="product-badge promo">-15%</div>
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=400&q=80" alt="Corsair K100 RGB"/></div>
+      <div class="product-info">
+        <span class="product-cat">⌨️ Clavier</span>
+        <h3 class="product-name">Corsair K100 RGB</h3>
+        <p class="product-desc">Switches OPX optiques · Molette iCUE · 44 zones RGB</p>
+        <div class="product-stars">★★★★★ <span>389 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">229,99 €</span>
+          <button class="product-btn" onclick="addToCart('Corsair K100 RGB',229.99,'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="clavier">
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?w=400&q=80" alt="Razer BlackWidow V4 Pro"/></div>
+      <div class="product-info">
+        <span class="product-cat">⌨️ Clavier</span>
+        <h3 class="product-name">Razer BlackWidow V4 Pro</h3>
+        <p class="product-desc">Sans-fil · Switches Green · Chroma RGB</p>
+        <div class="product-stars">★★★★★ <span>512 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">249,99 €</span>
+          <button class="product-btn" onclick="addToCart('Razer BlackWidow V4 Pro',249.99,'https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="casque">
+      <div class="product-badge new">NOUVEAU</div>
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=80" alt="HyperX Cloud Alpha Wireless"/></div>
+      <div class="product-info">
+        <span class="product-cat">🎧 Casque</span>
+        <h3 class="product-name">HyperX Cloud Alpha Wireless</h3>
+        <p class="product-desc">300h autonomie · Surround 7.1 · Micro détachable</p>
+        <div class="product-stars">★★★★★ <span>2 001 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">129,99 €</span>
+          <button class="product-btn" onclick="addToCart('HyperX Cloud Alpha Wireless',129.99,'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="casque">
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=400&q=80" alt="SteelSeries Arctis Nova Pro"/></div>
+      <div class="product-info">
+        <span class="product-cat">🎧 Casque</span>
+        <h3 class="product-name">SteelSeries Arctis Nova Pro</h3>
+        <p class="product-desc">Hi-Fi · ANC · Double batterie · Multi-système</p>
+        <div class="product-stars">★★★★★ <span>743 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">299,99 €</span>
+          <button class="product-btn" onclick="addToCart('SteelSeries Arctis Nova Pro',299.99,'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="casque">
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1484704849700-f032a568e944?w=400&q=80" alt="Razer BlackShark V2 Pro"/></div>
+      <div class="product-info">
+        <span class="product-cat">🎧 Casque</span>
+        <h3 class="product-name">Razer BlackShark V2 Pro</h3>
+        <p class="product-desc">THX Spatial Audio · 70h autonomie · Micro HyperClear</p>
+        <div class="product-stars">★★★★☆ <span>1 102 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">149,99 €</span>
+          <button class="product-btn" onclick="addToCart('Razer BlackShark V2 Pro',149.99,'https://images.unsplash.com/photo-1484704849700-f032a568e944?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="ecran">
+      <div class="product-badge best">TOP GAMER</div>
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1547082299-de196ea013d6?w=400&q=80" alt="ASUS ROG Swift PG279QM"/></div>
+      <div class="product-info">
+        <span class="product-cat">🖥️ Écran</span>
+        <h3 class="product-name">ASUS ROG Swift PG279QM</h3>
+        <p class="product-desc">27" QHD · 240Hz · 1ms · G-Sync · IPS Nano</p>
+        <div class="product-stars">★★★★★ <span>534 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">649,99 €</span>
+          <button class="product-btn" onclick="addToCart('ASUS ROG Swift PG279QM',649.99,'https://images.unsplash.com/photo-1547082299-de196ea013d6?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="ecran">
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1616763355548-1b606f439f86?w=400&q=80" alt="Samsung Odyssey G7"/></div>
+      <div class="product-info">
+        <span class="product-cat">🖥️ Écran</span>
+        <h3 class="product-name">Samsung Odyssey G7 32"</h3>
+        <p class="product-desc">32" QHD · 240Hz · 1ms · Incurvé 1000R · VA</p>
+        <div class="product-stars">★★★★☆ <span>821 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">549,99 €</span>
+          <button class="product-btn" onclick="addToCart('Samsung Odyssey G7',549.99,'https://images.unsplash.com/photo-1616763355548-1b606f439f86?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card reveal" data-category="ecran">
+      <div class="product-img-wrap"><img src="https://images.unsplash.com/photo-1585792180666-f7347c490ee2?w=400&q=80" alt="LG UltraGear 27GP850"/></div>
+      <div class="product-info">
+        <span class="product-cat">🖥️ Écran</span>
+        <h3 class="product-name">LG UltraGear 27GP850</h3>
+        <p class="product-desc">27" QHD · 165Hz · 1ms · Nano IPS · G-Sync</p>
+        <div class="product-stars">★★★★★ <span>1 334 avis</span></div>
+        <div class="product-footer">
+          <span class="product-price">399,99 €</span>
+          <button class="product-btn" onclick="addToCart('LG UltraGear 27GP850',399.99,'https://images.unsplash.com/photo-1585792180666-f7347c490ee2?w=120&q=80',this)">+ Panier</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ POURQUOI ═══ -->
+<section id="pourquoi">
+  <div class="section-header" style="text-align:center;">
+    <span class="section-label">Nos engagements</span>
+    <h2 class="section-title">Pourquoi choisir <em>Deestore</em> ?</h2>
+    <div class="divider" style="margin:1.2rem auto;"></div>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card reveal"><div class="feature-icon">🚀</div><h3 class="feature-title">Livraison express</h3><p class="feature-text">Commandez avant 18h, recevez demain. Offerte dès 49€.</p></div>
+    <div class="feature-card reveal"><div class="feature-icon">🔒</div><h3 class="feature-title">Paiement sécurisé</h3><p class="feature-text">SSL 100% sécurisé. CB, PayPal et Apple Pay acceptés.</p></div>
+    <div class="feature-card reveal"><div class="feature-icon">🎮</div><h3 class="feature-title">Conseils de pros</h3><p class="feature-text">Notre équipe vous guide vers le setup parfait.</p></div>
+    <div class="feature-card reveal"><div class="feature-icon">↩️</div><h3 class="feature-title">Retour 30 jours</h3><p class="feature-text">Retour gratuit sous 30 jours, sans conditions.</p></div>
+  </div>
+</section>
+
+<!-- ═══ NEWSLETTER ═══ -->
+<section id="contact">
+  <div class="cta-box reveal">
+    <div class="cta-glow"></div>
+    <span class="section-label" style="text-align:center;display:block;">Offre exclusive</span>
+    <h2 class="section-title" style="text-align:center;">-10% sur votre<br/><em>première commande</em></h2>
+    <p class="cta-sub">Inscrivez-vous et recevez votre code promo immédiatement.</p>
+    <div class="cta-form">
+      <input type="email" id="emailInput" placeholder="votre@email.com"/>
+      <button class="btn-primary" onclick="handleSubscribe()">Je veux -10%</button>
+    </div>
+    <p id="form-msg">✓ Code <strong>DEEGAMING10</strong> — profitez-en !</p>
+  </div>
+</section>
+
+<div id="cart-toast"></div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="logo">DEE<span>STORE</span><em>.GG</em></div>
+    <p class="footer-tagline">L'équipement des champions, livré chez vous.</p>
+    <div class="footer-links">
+      <a href="#">Mentions légales</a><a href="#">CGV</a>
+      <a href="#">Confidentialité</a><a href="#">Contact</a>
+    </div>
+    <p class="footer-copy">© 2024 Deestore Gaming. Tous droits réservés.</p>
+  </div>
+</footer>
+
+<script>
+/* ══ CURSOR ══ */
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => { cursor.style.left=e.clientX+'px'; cursor.style.top=e.clientY+'px'; });
+document.querySelectorAll('a,button,.product-card,.feature-card,.filter-btn').forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.classList.add('big'));
+  el.addEventListener('mouseleave', () => cursor.classList.remove('big'));
+});
+
+/* ══ STARS ══ */
+(function(){
+  const c=document.getElementById('stars'),ctx=c.getContext('2d');let s=[];
+  function resize(){c.width=c.offsetWidth;c.height=c.offsetHeight;s=Array.from({length:160},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+.3,a:Math.random(),sp:Math.random()*.008+.003,d:Math.random()>.5?1:-1}));}
+  function draw(){ctx.clearRect(0,0,c.width,c.height);s.forEach(p=>{p.a+=p.sp*p.d;if(p.a>=1||p.a<=0)p.d*=-1;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${p.a})`;ctx.fill();});requestAnimationFrame(draw);}
+  resize();window.addEventListener('resize',resize);draw();
+})();
+
+/* ══ NAV SCROLL ══ */
+const navbar=document.getElementById('navbar');
+window.addEventListener('scroll',()=>{
+  navbar.classList.toggle('scrolled',window.scrollY>60);
+  let cur='';
+  document.querySelectorAll('section[id]').forEach(s=>{if(window.scrollY>=s.offsetTop-130)cur=s.id;});
+  document.querySelectorAll('nav a').forEach(a=>{a.style.color=a.getAttribute('href')==='#'+cur?'var(--cyan)':'';});
+});
+
+/* ══ BURGER ══ */
+const burger=document.getElementById('burger'),navMenu=document.getElementById('nav-menu');
+burger.addEventListener('click',()=>navMenu.classList.toggle('open'));
+navMenu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>navMenu.classList.remove('open')));
+
+/* ══ REVEAL ══ */
+const ro=new IntersectionObserver((entries)=>{entries.forEach((e,i)=>{if(e.isIntersecting){setTimeout(()=>e.target.classList.add('visible'),i*90);ro.unobserve(e.target);}});},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+
+/* ══ COUNTERS ══ */
+let counted=false;
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&!counted){counted=true;document.querySelectorAll('.hero-stat .num').forEach(el=>{const t=+el.dataset.target;let c=0,step=Math.ceil(t/55);const iv=setInterval(()=>{c=Math.min(c+step,t);el.textContent=c>=1000?(c/1000).toFixed(c>=10000?0:1)+'K':c;if(c>=t)clearInterval(iv);},22);});}},{threshold:.5}).observe(document.getElementById('hero'));
+
+/* ══════════════════════════════
+   CART SYSTEM
+══════════════════════════════ */
+let cart = {}; // { id: { name, price, img, qty } }
+
+function cartId(name){ return name.replace(/\s+/g,'-').toLowerCase(); }
+
+function addToCart(name, price, img, btn){
+  const id = cartId(name);
+  if(cart[id]){
+    cart[id].qty++;
+  } else {
+    cart[id] = { name, price, img, qty: 1 };
+  }
+  renderCart();
+  updateCartBadge(true);
+
+  // feedback bouton
+  if(btn){
+    const orig = btn.textContent;
+    btn.textContent = '✓ Ajouté !';
+    btn.classList.add('in-cart');
+    btn.style.background = 'rgba(0,229,255,.2)';
+    setTimeout(()=>{ btn.textContent='+ Panier'; btn.classList.remove('in-cart'); btn.style.background=''; }, 1600);
+  }
+
+  showToast(`🛒 <strong>${name}</strong> ajouté au panier`);
+  openCart();
+}
+
+function removeFromCart(id){
+  delete cart[id];
+  renderCart();
+  updateCartBadge(false);
+}
+
+function changeQty(id, delta){
+  if(!cart[id]) return;
+  cart[id].qty += delta;
+  if(cart[id].qty <= 0){ removeFromCart(id); return; }
+  renderCart();
+  updateCartBadge(false);
+}
+
+function clearCart(){
+  if(!confirm('Vider le panier ?')) return;
+  cart = {};
+  renderCart();
+  updateCartBadge(false);
+}
+
+function renderCart(){
+  const container = document.getElementById('cart-items');
+  const footer    = document.getElementById('cart-footer');
+  const empty     = document.getElementById('cart-empty');
+  const ids       = Object.keys(cart);
+
+  if(ids.length === 0){
+    empty.style.display = 'flex';
+    footer.style.display = 'none';
+    // remove all items except empty div
+    Array.from(container.children).forEach(ch=>{ if(ch.id!=='cart-empty') ch.remove(); });
+    return;
+  }
+
+  empty.style.display = 'none';
+  footer.style.display = 'block';
+
+  // rebuild items
+  Array.from(container.children).forEach(ch=>{ if(ch.id!=='cart-empty') ch.remove(); });
+
+  let subtotal = 0;
+  ids.forEach(id => {
+    const item = cart[id];
+    subtotal += item.price * item.qty;
+    const div = document.createElement('div');
+    div.className = 'cart-item';
+    div.id = 'cart-item-'+id;
+    div.innerHTML = `
+      <div class="cart-item-img"><img src="${item.img}" alt="${item.name}" onerror="this.parentElement.textContent='🎮'"/></div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.name}</div>
+        <div class="cart-item-price">${(item.price * item.qty).toFixed(2)} €</div>
+      </div>
+      <div class="cart-item-controls">
+        <button class="qty-btn" onclick="changeQty('${id}',-1)">−</button>
+        <span class="qty-val">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty('${id}',1)">+</button>
+        <button class="cart-item-remove" title="Supprimer" onclick="removeFromCart('${id}')">🗑</button>
+      </div>`;
+    container.appendChild(div);
+  });
+
+  // totals
+  const fmt = v => v.toFixed(2).replace('.',',') + ' €';
+  document.getElementById('summary-subtotal').textContent = fmt(subtotal);
+  document.getElementById('summary-ship').textContent = subtotal >= 49 ? 'Gratuite 🎉' : '4,99 €';
+  const shipping = subtotal >= 49 ? 0 : 4.99;
+  document.getElementById('summary-total').textContent = fmt(subtotal + shipping);
+
+  // article count
+  const total = ids.reduce((s,id)=>s+cart[id].qty,0);
+  document.getElementById('cart-title-count').textContent = total + (total>1?' articles':' article');
+}
+
+function updateCartBadge(pop){
+  const total = Object.values(cart).reduce((s,i)=>s+i.qty,0);
+  const badge = document.getElementById('cart-badge');
+  badge.textContent = total;
+  if(pop){ badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop'); }
+}
+
+function openCart(){
+  document.getElementById('cart-panel').classList.add('open');
+  document.getElementById('cart-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeCart(){
+  document.getElementById('cart-panel').classList.remove('open');
+  document.getElementById('cart-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function checkout(){
+  if(Object.keys(cart).length === 0) return;
+  alert('🎮 Commande validée ! Merci pour votre achat sur Deestore Gaming.\nCode de confirmation : DS-' + Math.random().toString(36).substr(2,8).toUpperCase());
+  cart = {};
+  renderCart();
+  updateCartBadge(false);
+  closeCart();
+}
+
+/* ══ TOAST ══ */
+function showToast(html){
+  const t=document.getElementById('cart-toast');
+  t.innerHTML=html;t.style.display='block';
+  clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3000);
+}
+
+/* ══ FILTERS ══ */
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const f=btn.dataset.filter;
+    document.querySelectorAll('.product-card').forEach(card=>{
+      const show=f==='all'||card.dataset.category===f;
+      card.classList.toggle('hidden',!show);
+      if(show){card.classList.remove('visible');setTimeout(()=>card.classList.add('visible'),60);}
+    });
+  });
+});
+
+/* ══ NEWSLETTER ══ */
+function handleSubscribe(){
+  const input=document.getElementById('emailInput'),msg=document.getElementById('form-msg'),v=input.value.trim();
+  if(!v||!v.includes('@')||!v.includes('.')){input.style.borderColor='var(--red)';input.placeholder='⚠ Email invalide';setTimeout(()=>{input.style.borderColor='';input.placeholder='votre@email.com';},2500);return;}
+  input.value='';msg.style.display='block';setTimeout(()=>msg.style.display='none',6000);
+}
+</script>
+</body>
+</html>
